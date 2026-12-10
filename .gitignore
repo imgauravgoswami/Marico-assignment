@@ -1,0 +1,18 @@
+# secrets
+.env
+# runtime output (call logs, orders, test runs)
+outputs/*
+!outputs/.gitkeep
+# python / os / editor
+__pycache__/
+*.pyc
+.DS_Store
+.claude/
+# challenge brief (not part of the solution)
+*.docx
+~$*
+
+# presentations are submitted separately
+docs/
+*.pptx
+*.pdf

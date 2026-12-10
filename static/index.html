@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marico AI Telecaller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5f7; --panel:#fff; --ink:#17202a; --muted:#66727f; --line:#e3e8ee; --soft:#f7f9fa;
+  --brand:#0a7c4a; --brand-2:#e6f4ec; --accent:#1d4ed8; --accent-2:#e8eefc; --warn:#b45309; --warn-bg:#fff4e0;
+  --bad:#b42318; --bad-bg:#fdecea; --agent:#eef3ff; --ret:#eef6f1; --code:#0f1720;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,"Noto Sans Devanagari",system-ui,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header .logo{width:32px;height:32px;border-radius:9px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .sub{color:var(--muted);font-size:12px}
+header nav{margin-left:auto;display:flex;gap:6px}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover{border-color:#c4ccd5;background:var(--soft)}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+button.primary:hover{background:#086a3f}
+button.danger{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600}
+button.toggle.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.wrap{max-width:1440px;margin:0 auto;padding:14px 20px 20px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 8px;font-weight:600}
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:2px 8px;border-radius:99px;background:#eef1f4;color:#3b4652;white-space:nowrap}
+.badge.g{background:var(--brand-2);color:var(--brand)}
+.badge.w{background:var(--warn-bg);color:var(--warn)}
+.badge.b{background:var(--bad-bg);color:var(--bad)}
+.badge.a{background:var(--accent-2);color:var(--accent)}
+.muted{color:var(--muted)}
+
+/* ---------- store bar ---------- */
+.storebar{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.picker{position:relative;width:340px;max-width:100%}
+.pick-input{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;height:40px}
+.pick-input:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-2)}
+.pick-input svg{flex:none;color:var(--muted)}
+.pick-input input{border:0;outline:0;font:inherit;flex:1;min-width:0;background:transparent}
+.pick-input .chev{color:var(--muted);font-size:11px}
+.dropdown{position:absolute;top:46px;left:0;width:420px;max-width:92vw;max-height:360px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.14);z-index:30;display:none;padding:4px}
+.dropdown.open{display:block}
+.opt{display:grid;grid-template-columns:28px 1fr auto;gap:2px 10px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer}
+.opt:hover,.opt.hi{background:var(--soft)}
+.opt.sel{background:var(--brand-2)}
+.opt .rank{grid-row:span 2;font-size:11px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.opt .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .id{font-size:11px;color:var(--muted)}
+.opt .meta{grid-column:2 / span 2;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dd-head{font-size:11px;color:var(--muted);padding:6px 10px 4px;display:flex;justify-content:space-between}
+.storeinfo{flex:1;min-width:240px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.storeinfo .nm{font-weight:600;font-size:15px}
+.actions{display:flex;gap:8px;margin-left:auto}
+
+/* ---------- catalog ---------- */
+.catalog{display:none;padding:14px}
+.catalog.open{display:block}
+.cat-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 12px;font-size:13px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:#fff}
+.cat-search{border:1px solid var(--line);border-radius:9px;padding:6px 10px;font:inherit;width:220px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.stat{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;color:var(--muted)}
+.stat b{display:block;color:var(--ink);font-size:14px}
+.xsell{background:linear-gradient(90deg,#eef3ff,#f6f9ff);border:1px solid #d3defb;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+.cat-table{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--muted);font-weight:500;font-size:12px;background:var(--soft);position:sticky;top:0;z-index:1}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.oos td{color:#9aa4ae}
+tr.incart td{background:#f3fbf6}
+.pname b{display:block;font-weight:600;color:inherit}
+.pname span{font-size:11.5px;color:var(--muted)}
+.stockbar{display:inline-block;width:46px;height:5px;border-radius:3px;background:#e8edf2;vertical-align:middle;margin-right:6px;overflow:hidden}
+.stockbar i{display:block;height:100%}
+
+/* ---------- call grid ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;min-height:560px;height:calc(100vh - 220px)}
+.call{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.callhead{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.avatar{width:40px;height:40px;border-radius:50%;background:#dfe7ef;display:grid;place-items:center;font-weight:700;color:#3b4652;flex:none}
+.callhead .who{flex:1;min-width:0}
+.callhead .who b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:#c3ccd5}
+.dot.listening{background:#16a34a;animation:pulse 1.2s infinite}
+.dot.thinking{background:#f59e0b;animation:pulse .7s infinite}
+.dot.speaking{background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+#meter{width:80px;height:6px;border-radius:4px;background:#e8edf2;overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:#16a34a;transition:width .08s}
+#transcript{flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+.msg{max-width:78%;padding:9px 13px;border-radius:14px;white-space:pre-wrap}
+.msg.agent{background:var(--agent);align-self:flex-start;border-top-left-radius:4px}
+.msg.retailer{background:var(--ret);align-self:flex-end;border-top-right-radius:4px}
+.msg .lbl{font-size:11px;color:var(--muted);margin-bottom:2px;display:flex;gap:6px;align-items:center}
+.toolchip{align-self:flex-start;font:11.5px ui-monospace,Menlo,monospace;color:#475467;background:var(--soft);border:1px dashed #d6dbe1;border-radius:8px;padding:3px 8px;max-width:90%}
+.toolchip.err{color:var(--bad);border-color:#f3c3bf}
+.sys{align-self:center;color:var(--muted);font-size:12px}
+.empty{margin:auto;color:var(--muted);text-align:center;max-width:360px}
+.empty .big{font-size:34px;margin-bottom:6px}
+.controls{border-top:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#textIn{flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
+.mic{width:44px;height:44px;border-radius:50%;padding:0;justify-content:center;font-size:18px}
+.mic.on{background:#16a34a;color:#fff;border-color:#16a34a}
+select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fff}
+label.small{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.side{overflow:auto;min-height:0}
+.sec{padding:14px 16px;border-top:1px solid var(--line)}
+.sec:first-child{border-top:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+.kv span:nth-child(odd){color:var(--muted)}
+.total{display:flex;justify-content:space-between;font-weight:700;padding-top:8px}
+.ev{font-size:13px;padding:7px 9px;border-radius:8px;background:var(--soft);margin-top:6px}
+pre{background:var(--code);color:#d6e2ee;font:11.5px/1.45 ui-monospace,Menlo,monospace;padding:10px;border-radius:8px;overflow:auto;margin:6px 0 0;max-height:320px}
+.placed{background:var(--brand-2);border:1px solid #b5dfc7;color:var(--brand);padding:8px 10px;border-radius:8px;font-weight:600;margin-top:8px}
+details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+.scen{font-size:12.5px;padding:8px 0;border-top:1px solid var(--line)}
+.scen b{display:block}
+#records{display:none}
+#records .card{margin-bottom:12px;padding:14px}
+#records .tbl{overflow:auto}
+@media (max-width:1000px){.grid{grid-template-columns:1fr;height:auto}.call{height:70vh}.picker{width:100%}.actions{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">M</div>
+  <div>
+    <h1>AI Telecalling Agent</h1>
+    <div class="sub">General Trade replenishment calls · Gemini · synthetic data</div>
+  </div>
+  <nav>
+    <button class="tab active" data-view="console">Call console</button>
+    <button class="tab" data-view="records">Orders &amp; tasks</button>
+  </nav>
+</header>
+
+<div class="wrap" id="console">
+  <!-- Store bar -->
+  <section class="card storebar">
+    <div class="picker" id="picker">
+      <div class="pick-input">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="storeSearch" placeholder="Search store by name, ID, city or language…" autocomplete="off">
+        <span class="chev">▼</span>
+      </div>
+      <div class="dropdown" id="dropdown"></div>
+    </div>
+    <div class="storeinfo" id="storeInfo"><span class="muted">Select a store to call. The list is sorted by call priority.</span></div>
+    <div class="actions">
+      <button class="toggle" id="catBtn" disabled>📦 Catalog</button>
+      <button class="primary" id="callBtn" disabled>📞 Start call</button>
+      <button class="danger" id="hangBtn" style="display:none">Hang up</button>
+    </div>
+  </section>
+
+  <!-- Catalog (toggle) -->
+  <section class="card catalog" id="catalog"></section>
+
+  <!-- Call + side -->
+  <div class="grid">
+    <section class="card call">
+      <div class="callhead">
+        <div class="avatar" id="av">–</div>
+        <div class="who"><b id="whoName">No active call</b><span class="status"><span class="dot" id="dot"></span><span id="stText">Idle</span><span id="timer"></span></span></div>
+        <div id="meter" title="Mic level"><i></i></div>
+      </div>
+      <div id="transcript"><div class="empty"><div class="big">📞</div>Pick a store above and press <b>Start call</b>.<br>Talk through your microphone (hands-free) or type as the retailer.</div></div>
+      <div class="controls">
+        <div class="row">
+          <button class="mic" id="micBtn" title="Mute / unmute microphone" disabled>🎙</button>
+          <input id="textIn" placeholder="Or type what the retailer says… (Enter)" disabled>
+          <button id="sendBtn" disabled>Send</button>
+        </div>
+        <div class="row">
+          <label class="small">Agent voice
+            <select id="voiceSel">
+              <option value="Kore">Kore (female, warm)</option>
+              <option value="Aoede">Aoede (female, bright)</option>
+              <option value="Leda">Leda (female, young)</option>
+              <option value="Puck">Puck (male, upbeat)</option>
+              <option value="Charon">Charon (male, deep)</option>
+              <option value="Fenrir">Fenrir (male, energetic)</option>
+            </select>
+          </label>
+          <span class="small muted" style="font-size:12px">🎧 Live call: just talk — interrupt the agent any time. Any language works. Headphones avoid echo.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card side">
+      <div class="sec"><h2>Live order</h2><div id="cart"><span class="muted">No items yet</span></div><div id="placed"></div></div>
+      <div class="sec"><h2>Call status &amp; tasks</h2><div id="events"><span class="muted">No call yet</span></div></div>
+      <div class="sec"><h2>Store profile</h2><div class="kv" id="rkv"><span>—</span><span></span></div></div>
+      <div class="sec"><details><summary>Agent tool trace</summary><div id="trace"></div></details></div>
+      <div class="sec"><details><summary>Test scenarios (from workbook)</summary><div id="scen"></div></details></div>
+    </section>
+  </div>
+</div>
+
+<div class="wrap" id="records"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const inr = n => '₹' + Number(n||0).toLocaleString('en-IN');
+let QUEUE = [], SEL = null, CALL = null, STATE = null, busy = false, t0 = 0, timerId = null;
+let CAT = null, CAT_FILTER = 'all', HI = 0;
+
+// ---------------- store picker ----------------
+async function loadQueue(){
+  QUEUE = await (await fetch('/api/queue')).json();
+  if(SEL){ SEL = QUEUE.find(r => r.retailer_id === SEL.retailer_id) || SEL; showRetailer(SEL); }
+  renderDropdown();
+}
+function matches(){
+  const q = $('#storeSearch').value.trim().toLowerCase();
+  if(SEL && q === SEL.name.toLowerCase()) return QUEUE;
+  return QUEUE.filter(r => !q || [r.name, r.retailer_id, r.city, r.language, r.segment, r.outlet_type].join(' ').toLowerCase().includes(q));
+}
+function renderDropdown(){
+  const list = matches();
+  HI = Math.min(HI, Math.max(0, list.length - 1));
+  $('#dropdown').innerHTML = `<div class="dd-head"><span>${list.length} stores · by priority</span><span>↑↓ Enter</span></div>` +
+    (list.length ? list.map((r,i) => `
+    <div class="opt ${i===HI?'hi':''} ${SEL&&SEL.retailer_id===r.retailer_id?'sel':''}" data-id="${r.retailer_id}">
+      <span class="rank">#${QUEUE.indexOf(r)+1}</span>
+      <span class="nm">${esc(r.name)}</span><span class="id">${r.retailer_id}</span>
+      <span class="meta">${esc(r.city)} · <span class="badge a">${esc(r.language)}</span>
+        ${r.do_not_call ? '<span class="badge b">Do not call</span>' : r.skus_due ? `<span class="badge w">${r.skus_due} due</span>` : '<span class="badge">nothing due</span>'}
+        ${r.in_window_now ? '<span class="badge g">window open</span>' : ''}</span>
+    </div>`).join('') : '<div class="dd-head">No store matches</div>');
+}
+const dd = $('#dropdown'), si = $('#storeSearch');
+si.onfocus = () => { si.select(); HI = 0; renderDropdown(); dd.classList.add('open'); };
+si.oninput = () => { HI = 0; renderDropdown(); dd.classList.add('open'); };
+si.onkeydown = e => {
+  const list = matches();
+  if(e.key==='ArrowDown'){ HI = Math.min(HI+1, list.length-1); renderDropdown(); dd.querySelector('.hi')?.scrollIntoView({block:'nearest'}); e.preventDefault(); }
+  else if(e.key==='ArrowUp'){ HI = Math.max(HI-1, 0); renderDropdown(); dd.querySelector('.hi')?.scrollIntoView({block:'nearest'}); e.preventDefault(); }
+  else if(e.key==='Enter' && list[HI]){ choose(list[HI].retailer_id); }
+  else if(e.key==='Escape'){ closeDD(); }
+};
+dd.onmousedown = e => { const el = e.target.closest('.opt'); if(el){ e.preventDefault(); choose(el.dataset.id); } };
+document.addEventListener('mousedown', e => { if(!e.target.closest('#picker')) closeDD(); });
+function closeDD(){ dd.classList.remove('open'); si.value = SEL ? SEL.name : ''; si.blur(); }
+
+function choose(id){
+  if(CALL){ alert('Hang up the current call before switching store.'); closeDD(); return; }
+  SEL = QUEUE.find(r => r.retailer_id === id);
+  closeDD(); showRetailer(SEL);
+  $('#callBtn').disabled = false; $('#catBtn').disabled = false;
+  $('#whoName').textContent = SEL.name; $('#av').textContent = SEL.name.split(' ').map(w=>w[0]).slice(0,2).join('');
+  CAT = null; if($('#catalog').classList.contains('open')) loadCatalog();
+}
+function showRetailer(r){
+  $('#storeInfo').innerHTML = `<span class="nm">${esc(r.name)}</span><span class="muted">${r.retailer_id} · ${esc(r.city)} · ${esc(r.outlet_type)}</span>
+    <span class="badge a">${esc(r.language)}</span>
+    ${r.do_not_call ? '<span class="badge b">Do not call</span>' : `<span class="badge ${r.skus_due?'w':''}">${r.skus_due} SKUs due · ${inr(r.due_value_inr)}</span>`}
+    <span class="badge ${r.in_window_now?'g':''}">🕒 ${esc(r.calling_window)}</span>`;
+  $('#rkv').innerHTML = [
+    ['Store ID', r.retailer_id], ['Distributor', r.distributor_id], ['City', r.city], ['Outlet', r.outlet_type],
+    ['Segment', r.segment], ['Language', r.language], ['Call window', r.calling_window + (r.in_window_now?' (open now)':'')],
+    ['Purchase cycle', r.purchase_cycle_days + ' days'], ['Last order', r.days_since_any_order + ' days ago'],
+    ['Priority rank', '#' + (QUEUE.indexOf(r)+1) + ' of ' + QUEUE.length], ['Do-not-call', r.do_not_call ? 'Yes' : 'No'],
+  ].map(([k,v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('');
+}
+
+// ---------------- catalog ----------------
+$('#catBtn').onclick = () => {
+  const open = $('#catalog').classList.toggle('open');
+  $('#catBtn').classList.toggle('on', open);
+  if(open && !CAT) loadCatalog(); else if(open) renderCatalog();
+};
+async function loadCatalog(){
+  if(!SEL) return;
+  $('#catalog').innerHTML = '<span class="muted">Loading catalog…</span>';
+  CAT = await (await fetch(`/api/retailer/${SEL.retailer_id}/catalog`)).json();
+  renderCatalog();
+}
+function renderCatalog(){
+  if(!CAT) return;
+  const q = ($('#catQ')?.value || '').toLowerCase();
+  const inCart = Object.fromEntries(((STATE && STATE.retailer_id===CAT.retailer_id && STATE.cart?.lines) || []).map(l => [l.sku_id, l.quantity_units]));
+  const items = CAT.items.filter(i =>
+    (CAT_FILTER==='all' || (CAT_FILTER==='due' && i.due) || (CAT_FILTER==='bought' && i.bought_before) || (CAT_FILTER==='stock' && i.available_units>0)) &&
+    (!q || `${i.product} ${i.pack_size} ${i.brand} ${i.category} ${i.sku_id}`.toLowerCase().includes(q)));
+  const due = CAT.items.filter(i=>i.due).length, oos = CAT.items.filter(i=>!i.available_units).length;
+  const x = CAT.cross_sell;
+  const stockColor = i => !i.available_units ? '#d0d5dd' : i.stock_status==='Low stock' ? '#f59e0b' : '#16a34a';
+  const focusQ = document.activeElement?.id === 'catQ';
+  $('#catalog').innerHTML = `
+    <div class="cat-top">
+      <h2 style="margin:0">Catalog for ${esc(SEL.name)} <span class="muted" style="text-transform:none;letter-spacing:0">· stock from distributor ${esc(CAT.distributor_id)}</span></h2>
+      <div class="stats">
+        <div class="stat"><b>${due}</b>due now</div>
+        <div class="stat"><b>${oos}</b>out of stock</div>
+        <div class="stat"><b>${CAT.purchase_cycle_days} days</b>buying cycle</div>
+        <div class="stat"><b>${inr(CAT.typical_order_value_inr)}</b>typical order</div>
+      </div>
+    </div>
+    <div class="cat-top">
+      <div class="seg">
+        ${[['all','All'],['due','Due now'],['bought','Bought before'],['stock','In stock']].map(([k,l])=>`<button data-f="${k}" class="${CAT_FILTER===k?'on':''}">${l}</button>`).join('')}
+      </div>
+      <input class="cat-search" id="catQ" placeholder="Filter products…" value="${esc(q)}">
+      <span class="muted" style="font-size:12px">Preferred brands: ${esc(CAT.preferred_brands)}</span>
+    </div>
+    ${x ? `<div class="xsell">💡 <b>Cross-sell pick:</b> ${esc(x.product)} · suggest ${x.suggested_units} units · <span class="muted">${esc(x.reason)}</span></div>` : ''}
+    <div class="cat-table"><table>
+      <tr><th>Product</th><th class="n">Price</th><th>Distributor stock</th><th class="n">Last order</th><th class="n">Avg / month</th><th class="n">Days since</th><th class="n">Suggest</th><th>Tag</th></tr>
+      ${items.map(i => `<tr class="${!i.available_units?'oos':''} ${inCart[i.sku_id]?'incart':''}">
+        <td class="pname"><b>${esc(i.product)} · ${esc(i.pack_size)}</b><span>${i.sku_id} · ${esc(i.brand)} · ${esc(i.category)}</span></td>
+        <td class="n">${inr(i.billing_price_inr)}<br><span class="muted" style="font-size:11px">MRP ${inr(i.mrp_inr)}</span></td>
+        <td><span class="stockbar"><i style="width:${Math.min(100,i.available_units/1.5)}%;background:${stockColor(i)}"></i></span>${i.available_units} <span class="muted" style="font-size:11.5px">${esc(i.selling_unit)}</span></td>
+        <td class="n">${i.last_order_units ?? '—'}</td>
+        <td class="n">${i.avg_monthly_units ?? '—'}</td>
+        <td class="n">${i.days_since_last_order ?? '—'}</td>
+        <td class="n">${i.suggested_units ? '<b>'+i.suggested_units+'</b>' : '—'}</td>
+        <td>${inCart[i.sku_id] ? `<span class="badge g">in order ×${inCart[i.sku_id]}</span> ` : ''}${!i.available_units ? '<span class="badge b">Out of stock</span>' :
+             i.due ? '<span class="badge w">Due</span>' : i.cross_sell ? '<span class="badge a">Cross-sell</span>' :
+             i.stock_status==='Low stock' ? '<span class="badge">Low stock</span>' : !i.bought_before ? '<span class="badge">Not stocked yet</span>' : ''}</td>
+      </tr>`).join('') || '<tr><td colspan="8" class="muted">No products match</td></tr>'}
+    </table></div>`;
+  $('#catalog').querySelectorAll('.seg button').forEach(b => b.onclick = () => { CAT_FILTER = b.dataset.f; renderCatalog(); });
+  const cq = $('#catQ'); cq.oninput = renderCatalog;
+  if(focusQ){ cq.focus(); cq.setSelectionRange(cq.value.length, cq.value.length); }
+}
+
+// ---------------- live call (Gemini Live over WebSocket) ----------------
+let WS = null, MIC_ON = false, micCtx = null, micNode = null, micStream = null, playCtx = null, nextTime = 0, SOURCES = [];
+let curAgent = null, curUser = null, endingTimer = null;
+
+$('#callBtn').onclick = async () => {
+  if(!SEL) return;
+  if(SEL.do_not_call && !confirm('This retailer is flagged Do-Not-Call. The agent would normally block this call. Override for testing?')) return;
+  $('#transcript').innerHTML = ''; $('#placed').innerHTML=''; $('#storeSearch').disabled = true;
+  setStatus('thinking','Dialling…');
+  // audio output context must be created inside the click (autoplay policy)
+  playCtx = playCtx || new AudioContext({sampleRate: 24000}); await playCtx.resume(); nextTime = 0;
+  await startMic();
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  WS = new WebSocket(`${proto}://${location.host}/ws/call/${SEL.retailer_id}?voice=${$('#voiceSel').value}&override_dnc=${SEL.do_not_call}`);
+  WS.binaryType = 'arraybuffer';
+  WS.onmessage = onWsMessage;
+  WS.onclose = () => { if(CALL || WS) endCall('Call ended'); };
+  WS.onerror = () => sys('Connection error');
+  $('#callBtn').style.display='none'; $('#hangBtn').style.display='';
+  ['#micBtn','#textIn','#sendBtn'].forEach(s => $(s).disabled = false);
+  t0 = Date.now(); clearInterval(timerId); timerId = setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000); $('#timer').textContent=' · '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},1000);
+};
+$('#hangBtn').onclick = () => { try{ WS && WS.readyState===1 && WS.send(JSON.stringify({type:'hangup'})); }catch(e){} endCall('Call ended'); };
+
+function onWsMessage(ev){
+  if(ev.data instanceof ArrayBuffer){ playPcm(ev.data); return; }
+  const m = JSON.parse(ev.data);
+  if(m.type==='connected'){ CALL = m.state.call_id; sys(`Call connected · ${m.state.call_id} · ${m.model}`); render(m.state); setStatus('listening','Ringing… agent is greeting'); }
+  else if(m.type==='agent_delta'){ curUser = null; if(!curAgent) curAgent = bubble('agent',''); curAgent.querySelector('.t').textContent += m.text; scrollEnd(); }
+  else if(m.type==='user_delta'){ if(curAgent){ curAgent = null; } if(!curUser) curUser = bubble('retailer',''); curUser.querySelector('.t').textContent += m.text; scrollEnd(); }
+  else if(m.type==='interrupted'){ stopPlayback(); if(curAgent) curAgent.querySelector('.lbl').insertAdjacentHTML('beforeend',' <span class="badge w">interrupted</span>'); curAgent = null; }
+  else if(m.type==='tool'){ toolChip(m.tool); render(m.state); }
+  else if(m.type==='turn_complete'){ curAgent = null; curUser = null; render(m.state); }
+  else if(m.type==='ended'){ render(m.state); const wait = Math.max(0, (nextTime - playCtx.currentTime)*1000) + 400;
+    endingTimer = setTimeout(() => endCall('Call ended by agent · outcome: ' + (m.state.outcome||'')), wait); }
+  else if(m.type==='error'){ sys('⚠ ' + m.message); setStatus('', 'Error'); }
+}
+
+// ----- speaker: schedule 24 kHz PCM16 chunks back-to-back -----
+function playPcm(buf){
+  const i16 = new Int16Array(buf), f32 = new Float32Array(i16.length);
+  for(let i=0;i<i16.length;i++) f32[i] = i16[i] / 32768;
+  const ab = playCtx.createBuffer(1, f32.length, 24000); ab.copyToChannel(f32, 0);
+  const src = playCtx.createBufferSource(); src.buffer = ab; src.connect(playCtx.destination);
+  const now = playCtx.currentTime; if(nextTime < now + 0.03) nextTime = now + 0.03;
+  src.start(nextTime); nextTime += ab.duration;
+  SOURCES.push(src); src.onended = () => { SOURCES = SOURCES.filter(x => x !== src); if(!SOURCES.length && CALL) setStatus('listening','Listening… speak any time'); };
+  setStatus('speaking','Agent speaking… (interrupt any time)');
+}
+function stopPlayback(){ SOURCES.forEach(s => { try{ s.stop(); }catch(e){} }); SOURCES = []; nextTime = 0; if(CALL) setStatus('listening','Listening…'); }
+
+// ----- mic: 16 kHz PCM16 frames streamed continuously (server VAD handles turns & barge-in) -----
+const WORKLET = `class Cap extends AudioWorkletProcessor{constructor(){super();this.b=[];}
+process(i){const c=i[0][0]; if(c){ this.b.push(...c); if(this.b.length>=640){ const f=new Float32Array(this.b.splice(0,640)); this.port.postMessage(f,[f.buffer]); } } return true;}}
+registerProcessor('cap',Cap);`;
+async function startMic(){
+  try{
+    if(!micStream) micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+    if(!micCtx){
+      micCtx = new AudioContext({sampleRate:16000});
+      await micCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:'application/javascript'})));
+      const src = micCtx.createMediaStreamSource(micStream);
+      micNode = new AudioWorkletNode(micCtx, 'cap');
+      micNode.port.onmessage = e => {
+        const f = e.data; let s = 0; const i16 = new Int16Array(f.length);
+        for(let i=0;i<f.length;i++){ const v = Math.max(-1, Math.min(1, f[i])); i16[i] = v*32767; s += v*v; }
+        $('#meter i').style.width = Math.min(100, Math.sqrt(s/f.length)*900) + '%';
+        if(MIC_ON && WS && WS.readyState === 1) WS.send(i16.buffer);
+      };
+      src.connect(micNode);
+    }
+    await micCtx.resume();
+    MIC_ON = true; $('#micBtn').classList.add('on');
+  }catch(e){ MIC_ON = false; sys('Microphone not available (' + e.message + '). You can type as the retailer.'); }
+}
+$('#micBtn').onclick = async () => {
+  if(MIC_ON){ MIC_ON = false; $('#micBtn').classList.remove('on'); $('#meter i').style.width='0'; sys('Mic muted'); }
+  else { await startMic(); }
+};
+
+function endCall(msg){
+  clearTimeout(endingTimer);
+  const ws = WS; WS = null; try{ ws && ws.close(); }catch(e){}
+  stopPlayback(); MIC_ON = false; $('#micBtn').classList.remove('on'); $('#meter i').style.width='0';
+  if(!CALL && !ws) return;
+  CALL = null; clearInterval(timerId);
+  $('#callBtn').style.display=''; $('#hangBtn').style.display='none';
+  ['#micBtn','#textIn','#sendBtn'].forEach(s => $(s).disabled = true);
+  setStatus('', msg || 'Call ended'); sys(msg || 'Call ended');
+  $('#storeSearch').disabled = false;
+  loadQueue(); if(SEL){ CAT = null; if($('#catalog').classList.contains('open')) loadCatalog(); }
+}
+
+function sendText(text){
+  if(!WS || WS.readyState !== 1 || !text.trim()) return;
+  stopPlayback(); curAgent = null; curUser = null;
+  bubble('retailer', text); WS.send(JSON.stringify({type:'text', text}));
+}
+$('#sendBtn').onclick = () => { sendText($('#textIn').value); $('#textIn').value=''; };
+$('#textIn').onkeydown = e => { if(e.key==='Enter'){ sendText(e.target.value); e.target.value=''; } };
+
+// ---------------- rendering ----------------
+function scrollEnd(){ const t = $('#transcript'); t.scrollTop = t.scrollHeight; }
+function bubble(who, text){
+  const d = document.createElement('div'); d.className = 'msg ' + who;
+  d.innerHTML = `<div class="lbl">${who==='agent'?'AI agent · Riya':'Retailer'}</div><div class="t">${esc(text)}</div>`;
+  $('#transcript').appendChild(d); scrollEnd(); return d;
+}
+function sys(t){ if(!/^(⚠|Microphone|Connection)/.test(t)) return; const d=document.createElement('div'); d.className='sys'; d.textContent=t; $('#transcript').appendChild(d); scrollEnd(); }
+function toolChip(t){ /* backend actions are shown only in the side panel's "Agent tool trace", not in the conversation */ }
+function render(s){
+  STATE = s;
+  const c = s.cart || {lines:[]};
+  $('#cart').innerHTML = c.lines.length ? `<table><tr><th>Product</th><th class="n">Qty</th><th class="n">Value</th></tr>
+    ${c.lines.map(l=>`<tr><td>${esc(l.product)} <span class="muted">${esc(l.pack_size)}</span></td><td class="n">${l.quantity_units}</td><td class="n">${inr(l.line_value_inr)}</td></tr>`).join('')}
+    </table><div class="total"><span>Total (billing price)</span><span>${inr(c.total_value_inr)}</span></div>` : '<span class="muted">No items yet</span>';
+  $('#placed').innerHTML = s.order_record ? `<div class="placed">✓ Order ${esc(s.order_record.order_id)} confirmed & sent to distributor OMS</div><details><summary>Structured order record (JSON)</summary><pre>${esc(JSON.stringify(s.order_record,null,2))}</pre></details>` : '';
+  const id = s.identity_verified===true ? '<span class="badge g">identity verified</span>' : s.identity_verified===false ? '<span class="badge b">wrong person</span>' : '<span class="badge">identity pending</span>';
+  $('#events').innerHTML = id + ` <span class="badge a">speaking ${esc(s.language)}</span>` + (s.outcome?` <span class="badge w">outcome: ${esc(s.outcome)}</span>`:'') +
+    (s.events.length ? s.events.map(e => `<div class="ev"><b>${esc(e.type.replace(/_/g,' '))}</b> · ${esc(Object.entries(e).filter(([k])=>!['type','call_id','retailer_id','retailer_name','distributor_id','timestamp'].includes(k)).map(([k,v])=>`${k}: ${v}`).join(' · '))}</div>`).join('') : '');
+  if($('#catalog').classList.contains('open')) renderCatalog();
+  $('#trace').innerHTML = `<pre>${esc(s.tool_log.map(t=>`${t.t} ${t.tool} ${JSON.stringify(t.args)}\n  → ${JSON.stringify(t.result).slice(0,600)}`).join('\n\n'))}</pre>`;
+}
+function setStatus(kind, text){ $('#dot').className = 'dot ' + (kind||''); $('#stText').textContent = text; }
+
+// ---------------- records view ----------------
+document.querySelectorAll('.tab').forEach(b => b.onclick = async () => {
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active', x===b));
+  const rec = b.dataset.view==='records';
+  $('#console').style.display = rec ? 'none' : ''; $('#records').style.display = rec ? 'flex' : 'none';
+  if(rec) loadRecords();
+});
+async function loadRecords(){
+  const r = await (await fetch('/api/records')).json();
+  const orders = r.orders.slice().reverse(), events = r.events.slice().reverse(), calls = r.calls.slice().reverse();
+  $('#records').innerHTML = `
+  <section class="card"><h2>Orders sent to distributor OMS (${orders.length}) · total ${inr(orders.reduce((a,o)=>a+o.order_value_inr,0))}</h2>
+    <div class="tbl"><table><tr><th>Order</th><th>Retailer</th><th>Distributor</th><th>Lines</th><th class="n">Units</th><th class="n">Value</th><th>Confirmation</th><th>Time</th></tr>
+    ${orders.map(o=>`<tr><td>${o.order_id}</td><td>${esc(o.retailer_name)} (${o.retailer_id})</td><td>${o.distributor_id}</td><td>${o.lines.map(l=>esc(l.product+' '+l.pack_size+' ×'+l.quantity_units)).join('<br>')}</td><td class="n">${o.total_units}</td><td class="n">${inr(o.order_value_inr)}</td><td>${esc(o.confirmation_utterance)}</td><td>${o.created_at.replace('T',' ')}</td></tr>`).join('')}</table>
+    <details><summary>Raw JSON (GET /api/oms/orders)</summary><pre>${esc(JSON.stringify(orders,null,2))}</pre></details></div></section>
+  <section class="card"><h2>Callbacks · complaints · escalations · DNC · market insights (${events.length})</h2>
+    <div class="tbl"><table><tr><th>Type</th><th>Retailer</th><th>Details</th><th>Time</th></tr>
+    ${events.map(e=>`<tr><td><span class="badge ${e.type==='complaint'||e.type==='do_not_call'?'b':e.type==='callback'?'w':'a'}">${e.type}</span></td><td>${esc(e.retailer_name)} (${e.retailer_id})</td><td>${esc(Object.entries(e).filter(([k])=>!['type','call_id','retailer_id','retailer_name','distributor_id','timestamp'].includes(k)).map(([k,v])=>`${k}: ${v}`).join(' · '))}</td><td>${e.timestamp.replace('T',' ')}</td></tr>`).join('')}</table></div></section>
+  <section class="card"><h2>Call log (${calls.length})</h2>
+    <div class="tbl"><table><tr><th>Call</th><th>Retailer</th><th>Outcome</th><th>Order</th><th>Notes</th><th>Ended</th></tr>
+    ${calls.map(c=>`<tr><td>${c.call_id}</td><td>${esc(c.retailer_name)}</td><td>${esc(c.outcome)}</td><td>${c.order_id||'—'}</td><td>${esc(c.notes)}</td><td>${(c.ended||'').replace('T',' ')}</td></tr>`).join('')}</table></div></section>`;
+}
+
+// scenarios
+fetch('/api/scenarios').then(r=>r.json()).then(s => $('#scen').innerHTML = s.map(x=>`<div class="scen"><b>${x.Scenario_ID} · ${esc(x.Scenario_Name)}</b>${esc(x.Retailer_Statement_or_Setup)}<br><span style="color:var(--muted)">Pass: ${esc(x.Pass_Criteria)}</span></div>`).join(''));
+loadQueue();
+</script>
+</body>
+</html>
